@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RIND-Weaver Source Localization Demo</title>
+<style>
+  :root { --ink: #1f2d3a; --muted: #5a6670; --line: #d6dde2; --brown: #b5651d; }
+  body { margin: 0; background: #fff; color: var(--ink); font-family: "Times New Roman", Times, serif; }
+  main { max-width: 1120px; margin: 0 auto; padding: 26px 18px 48px; }
+  h1 { font-size: 1.6rem; margin: 0 0 6px; }
+  .lead { font-size: 1.08rem; margin: 0 0 18px; color: #333; }
+  .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 8px; }
+  button { font: inherit; font-size: .95rem; background: #fff; color: var(--ink); border: 1px solid #b8c3cb;
+            border-radius: 5px; padding: 4px 11px; cursor: pointer; }
+  button:hover { border-color: var(--ink); }
+  button.phase[aria-current="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .sep { flex: 1; }
+  #status { min-height: 2.6em; margin: 0 0 6px; font-size: 1rem; color: #333; }
+  .fig { cursor: pointer; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 6px 0; }
+  .row { position: relative; }
+  .row img { display: block; width: 100%; height: auto; }
+  .row img.top { position: absolute; left: 0; top: 0; opacity: 0; }
+  #loading { font-size: .9rem; color: var(--muted); margin: 6px 0 0; }
+  h2 { font-size: 1.2rem; margin: 30px 0 8px; }
+  p, li { font-size: 1.02rem; line-height: 1.5; }
+  ol, ul { padding-left: 1.3em; } li { margin: 0 0 6px; }
+  .sw { display: inline-block; width: .8em; height: .8em; vertical-align: -.05em; margin-right: .15em; border: 1px solid #0003; }
+  .note { color: var(--muted); font-size: .95rem; }
+  a { color: #0645ad; }
+</style>
+</head>
+<body>
+<main>
+  <h1>RIND-Weaver Source Localization Demo</h1>
+  <p class="lead">RIND-Weaver locates several hidden sources in a 3D scene with obstacles. It reads only small local
+  windows of the scene, chosen one at a time under a fixed observation budget, and infers a location field for every source.</p>
+
+  <div class="bar" role="group" aria-label="Demo controls">
+    <button type="button" id="play">Pause</button>
+    <button type="button" id="restart">Restart</button>
+    <span class="sep"></span>
+    <button type="button" class="phase" data-phase="0">1. Acquisition</button>
+    <button type="button" class="phase" data-phase="1">2. Sources one by one</button>
+    <button type="button" class="phase" data-phase="2">3. Turn</button>
+  </div>
+  <p id="status">Loading the frames…</p>
+  <div class="fig" id="fig" title="Click to pause or resume"></div>
+  <p id="loading"></p>
+
+  <h2>What the demo shows</h2>
+  <p>Each row is a held-out test scene of 1024&times;1024&times;1024 voxels with three sources of unknown position and strength.
+  Convex obstacles block straight paths from the sources. A voxel's reading is the summed strength of the sources it can see,
+  so a source shows up only as the region its signal reaches and the shadows its obstacles cast. Observation windows may only be
+  placed in a sensor region that contains no source, so no source is ever observed directly.
+  The three rows use observation budgets of 5%, 10% and 15% of the scene volume. The bar under each budget shows how much of it has been spent.</p>
+  <ul>
+    <li><b>Observed region <i>U<sub>t</sub></i></b> (left). <span class="sw" style="background:#e9c9a6"></span>Brown: the union of
+    the cubic windows read so far. The small square marks the first window and the blue edge the newest one.
+    <span class="sw" style="background:#b9c7d4"></span>Blue-gray: obstacles. &times; marks the true sources, shown for evaluation only.</li>
+    <li><b>Measured response <i>y</i></b> (middle). The readings on the surface of the observed region, from black (no source visible)
+    to light yellow (all sources visible). This summed response is all the model sees.</li>
+    <li><b>Location fields <i>P<sub>j</sub></i>(<i>s</i>)</b> (right). One colored probability cloud for each source the model has inferred.
+    A good result puts each cloud on a true source.</li>
+  </ul>
+
+  <h2>The three phases</h2>
+  <ol>
+    <li><b>Acquisition.</b> At every step RIND-Weaver reads one new window and updates its location fields. Rows with smaller budgets stop earlier
+    (after 14 and 21 steps) and hold their final state.</li>
+    <li><b>Sources one by one.</b> On the final state, each source is highlighted in turn in every row. In the middle panel, the part of the
+    measured response that this source lights takes the color of its location field, and the rest of the response is faded. On the right, its
+    field stays and the other fields fade. On the left, its true position takes the same color. This shows which part of the summed response
+    each inferred source explains, even though the model only ever saw the sum.</li>
+    <li><b>Turn.</b> The final scene turns once around the vertical axis so the 3D layout can be seen from all sides.</li>
+  </ol>
+  <p class="note">Click the figure or use Pause to stop it. The phase buttons jump to a phase. The split of the response by source in
+  phase 2 is computed afterwards with the simulator's visibility test. It reproduces the recorded summed response exactly and is shown for
+  illustration only. The model never receives it.</p>
+  <p>Paper: <a href="../rind.pdf">RIND-Weaver: Learning Nonlocal Spatial Reasoning from Local Observations through RIND Inversion</a> (PDF).</p>
+</main>
+<script>
+const SIZES = [[1600, 480], [1600, 432], [1600, 482]];
+const COUNTS = [46, 53, 66];
+const FINAL = [13, 20, 33];
+const SCHED = [[[0,0,0],5,0,0,"Step 1 of 34. Windows read so far (5%: 1/14 \u00b7 10%: 1/21 \u00b7 15%: 1/34)."],[[1,1,1],5,0,0,"Step 2 of 34. Windows read so far (5%: 2/14 \u00b7 10%: 2/21 \u00b7 15%: 2/34)."],[[2,2,2],5,0,0,"Step 3 of 34. Windows read so far (5%: 3/14 \u00b7 10%: 3/21 \u00b7 15%: 3/34)."],[[3,3,3],5,0,0,"Step 4 of 34. Windows read so far (5%: 4/14 \u00b7 10%: 4/21 \u00b7 15%: 4/34)."],[[4,4,4],5,0,0,"Step 5 of 34. Windows read so far (5%: 5/14 \u00b7 10%: 5/21 \u00b7 15%: 5/34)."],[[5,5,5],5,0,0,"Step 6 of 34. Windows read so far (5%: 6/14 \u00b7 10%: 6/21 \u00b7 15%: 6/34)."],[[6,6,6],5,0,0,"Step 7 of 34. Windows read so far (5%: 7/14 \u00b7 10%: 7/21 \u00b7 15%: 7/34)."],[[7,7,7],5,0,0,"Step 8 of 34. Windows read so far (5%: 8/14 \u00b7 10%: 8/21 \u00b7 15%: 8/34)."],[[8,8,8],5,0,0,"Step 9 of 34. Windows read so far (5%: 9/14 \u00b7 10%: 9/21 \u00b7 15%: 9/34)."],[[9,9,9],5,0,0,"Step 10 of 34. Windows read so far (5%: 10/14 \u00b7 10%: 10/21 \u00b7 15%: 10/34)."],[[10,10,10],5,0,0,"Step 11 of 34. Windows read so far (5%: 11/14 \u00b7 10%: 11/21 \u00b7 15%: 11/34)."],[[11,11,11],5,0,0,"Step 12 of 34. Windows read so far (5%: 12/14 \u00b7 10%: 12/21 \u00b7 15%: 12/34)."],[[12,12,12],5,0,0,"Step 13 of 34. Windows read so far (5%: 13/14 \u00b7 10%: 13/21 \u00b7 15%: 13/34)."],[[13,13,13],5,0,0,"Step 14 of 34. Windows read so far (5%: 14/14 \u00b7 10%: 14/21 \u00b7 15%: 14/34)."],[[13,14,14],5,0,0,"Step 15 of 34. Windows read so far (5%: 14/14 \u00b7 10%: 15/21 \u00b7 15%: 15/34)."],[[13,15,15],5,0,0,"Step 16 of 34. Windows read so far (5%: 14/14 \u00b7 10%: 16/21 \u00b7 15%: 16/34)."],[[13,16,16],5,0,0,"Step 17 of 34. Windows read so far (5%: 14/14 \u00b7 10%: 17/21 \u00b7 15%: 17/34)."],[[13,17,17],5,0,0,"Step 18 of 34. Windows read so far (5%: 14/14 \u00b7 10%: 18/21 \u00b7 15%: 18/34)."],[[13,18,18],5,0,0,"Step 19 of 34. Windows read so far (5%: 14/14 \u00b7 10%: 19/21 \u00b7 15%: 19/34)."],[[13,19,19],5,0,0,"Step 20 of 34. Windows read so far (5%: 14/14 \u00b7 10%: 20/21 \u00b7 15%: 20/34)."],[[13,20,20],5,0,0,"Step 21 of 34. Windows read so far (5%: 14/14 \u00b7 10%: 21/21 \u00b7 15%: 21/34)."],[[13,20,21],5,0,0,"Step 22 of 34. Windows read so far (5%: 14/14 \u00b7 10%: 21/21 \u00b7 15%: 22/34)."],[[13,20,22],5,0,0,"Step 23 of 34. Windows read so far (5%: 14/14 \u00b7 10%: 21/21 \u00b7 15%: 23/34)."],[[13,20,23],5,0,0,"Step 24 of 34. Windows read so far (5%: 14/14 \u00b7 10%: 21/21 \u00b7 15%: 24/34)."],[[13,20,24],5,0,0,"Step 25 of 34. Windows read so far (5%: 14/14 \u00b7 10%: 21/21 \u00b7 15%: 25/34)."],[[13,20,25],5,0,0,"Step 26 of 34. Windows read so far (5%: 14/14 \u00b7 10%: 21/21 \u00b7 15%: 26/34)."],[[13,20,26],5,0,0,"Step 27 of 34. Windows read so far (5%: 14/14 \u00b7 10%: 21/21 \u00b7 15%: 27/34)."],[[13,20,27],5,0,0,"Step 28 of 34. Windows read so far (5%: 14/14 \u00b7 10%: 21/21 \u00b7 15%: 28/34)."],[[13,20,28],5,0,0,"Step 29 of 34. Windows read so far (5%: 14/14 \u00b7 10%: 21/21 \u00b7 15%: 29/34)."],[[13,20,29],5,0,0,"Step 30 of 34. Windows read so far (5%: 14/14 \u00b7 10%: 21/21 \u00b7 15%: 30/34)."],[[13,20,30],5,0,0,"Step 31 of 34. Windows read so far (5%: 14/14 \u00b7 10%: 21/21 \u00b7 15%: 31/34)."],[[13,20,31],5,0,0,"Step 32 of 34. Windows read so far (5%: 14/14 \u00b7 10%: 21/21 \u00b7 15%: 32/34)."],[[13,20,32],5,0,0,"Step 33 of 34. Windows read so far (5%: 14/14 \u00b7 10%: 21/21 \u00b7 15%: 33/34)."],[[13,20,33],17,0,0,"Step 34 of 34. Windows read so far (5%: 14/14 \u00b7 10%: 21/21 \u00b7 15%: 34/34)."],[[43,50,63],28,1,1,"Source 1 of 3 in every row: the part of the response it lights, in its color, and its location field. The rest is faded."],[[44,51,64],28,1,1,"Source 2 of 3 in every row: the part of the response it lights, in its color, and its location field. The rest is faded."],[[45,52,65],28,1,1,"Source 3 of 3 in every row: the part of the response it lights, in its color, and its location field. The rest is faded."],[[13,20,33],12,1,1,"All sources together again."],[[14,21,34],1,0,2,"Turning the final scene once around the vertical axis."],[[15,22,35],1,0,2,"Turning the final scene once around the vertical axis."],[[16,23,36],1,0,2,"Turning the final scene once around the vertical axis."],[[17,24,37],1,0,2,"Turning the final scene once around the vertical axis."],[[18,25,38],1,0,2,"Turning the final scene once around the vertical axis."],[[19,26,39],1,0,2,"Turning the final scene once around the vertical axis."],[[20,27,40],1,0,2,"Turning the final scene once around the vertical axis."],[[21,28,41],1,0,2,"Turning the final scene once around the vertical axis."],[[22,29,42],1,0,2,"Turning the final scene once around the vertical axis."],[[23,30,43],1,0,2,"Turning the final scene once around the vertical axis."],[[24,31,44],1,0,2,"Turning the final scene once around the vertical axis."],[[25,32,45],1,0,2,"Turning the final scene once around the vertical axis."],[[26,33,46],1,0,2,"Turning the final scene once around the vertical axis."],[[27,34,47],1,0,2,"Turning the final scene once around the vertical axis."],[[28,35,48],1,0,2,"Turning the final scene once around the vertical axis."],[[29,36,49],1,0,2,"Turning the final scene once around the vertical axis."],[[30,37,50],1,0,2,"Turning the final scene once around the vertical axis."],[[31,38,51],1,0,2,"Turning the final scene once around the vertical axis."],[[32,39,52],1,0,2,"Turning the final scene once around the vertical axis."],[[33,40,53],1,0,2,"Turning the final scene once around the vertical axis."],[[34,41,54],1,0,2,"Turning the final scene once around the vertical axis."],[[35,42,55],1,0,2,"Turning the final scene once around the vertical axis."],[[36,43,56],1,0,2,"Turning the final scene once around the vertical axis."],[[37,44,57],1,0,2,"Turning the final scene once around the vertical axis."],[[38,45,58],1,0,2,"Turning the final scene once around the vertical axis."],[[39,46,59],1,0,2,"Turning the final scene once around the vertical axis."],[[40,47,60],1,0,2,"Turning the final scene once around the vertical axis."],[[41,48,61],1,0,2,"Turning the final scene once around the vertical axis."],[[42,49,62],1,0,2,"Turning the final scene once around the vertical axis."],[[13,20,33],25,0,2,"Final state. The demo then starts again."]];
+const TICK = 100, FADE = 380;
+const fig = document.getElementById('fig'), status = document.getElementById('status'), loading = document.getElementById('loading');
+const playBtn = document.getElementById('play'), phases = [...document.querySelectorAll('.phase')];
+const src = (r, i) => 'frames/r' + r + '_' + String(i).padStart(2, '0') + '.jpg';
+const rows = SIZES.map((s, r) => {
+  const box = document.createElement('div'); box.className = 'row';
+  const base = new Image(s[0], s[1]), top = new Image(s[0], s[1]);
+  base.alt = r === 0 ? 'RIND-Weaver localization at 5%, 10% and 15% observation budgets' : ''; top.alt = ''; top.className = 'top';
+  base.src = src(r, FINAL[r]); box.append(base, top); fig.append(box);
+  return {base, top, timer: 0};
+});
+function show(r, i, fade) {
+  const row = rows[r], s = src(r, i);
+  clearTimeout(row.timer);
+  if (!fade) { row.top.style.transition = 'none'; row.top.style.opacity = 0; row.base.src = s; return; }
+  row.top.src = s; row.top.style.transition = 'none'; row.top.style.opacity = 0;
+  void row.top.offsetWidth;
+  row.top.style.transition = 'opacity ' + FADE + 'ms ease'; row.top.style.opacity = 1;
+  row.timer = setTimeout(() => { row.base.src = s; row.top.style.transition = 'none'; row.top.style.opacity = 0; }, FADE + 20);
+}
+let g = -1, left = 0, paused = false, ready = false;
+function go(k) {
+  g = k; const f = SCHED[g];
+  f[0].forEach((i, r) => show(r, i, f[2] === 1));
+  left = f[1]; status.textContent = f[4];
+  phases.forEach((b, p) => b.setAttribute('aria-current', String(p === f[3])));
+}
+function tick() { if (!ready || paused || --left > 0) return; go((g + 1) % SCHED.length); }
+function setPaused(p) { paused = p; playBtn.textContent = p ? 'Play' : 'Pause'; }
+fig.addEventListener('click', () => setPaused(!paused));
+playBtn.addEventListener('click', () => setPaused(!paused));
+document.getElementById('restart').addEventListener('click', () => { if (ready) { go(0); setPaused(false); } });
+phases.forEach((b, p) => b.addEventListener('click', () => { if (ready) { go(SCHED.findIndex(f => f[3] === p)); setPaused(false); } }));
+let total = COUNTS.reduce((a, b) => a + b, 0), pending = total;
+COUNTS.forEach((n, r) => { for (let i = 0; i < n; i++) {
+  const im = new Image();
+  im.onload = im.onerror = () => {
+    pending--; loading.textContent = pending ? 'Loading frames: ' + Math.round(100 * (total - pending) / total) + '%' : '';
+    if (!pending) { ready = true; go(0); setInterval(tick, TICK); }
+  };
+  im.src = src(r, i);
+} });
+</script>
+</body>
+</html>
