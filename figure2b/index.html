@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RIND-Weaver: 3D localization under observation budgets</title>
+<style>
+  body { margin: 0; background: #fff; color: #222; font-family: "Times New Roman", Times, serif; }
+  main { max-width: 1100px; margin: 0 auto; padding: 24px 16px 40px; }
+  h1 { font-size: 1.35rem; font-weight: bold; margin: 0 0 4px; }
+  .sub { font-size: 1rem; margin: 0 0 16px; color: #444; }
+  .fig { position: relative; width: 100%; cursor: pointer; }
+  .fig img { display: block; width: 100%; height: auto; }
+  .fig img.row { position: absolute; }
+  .hint { font-size: .85rem; color: #666; margin: 6px 0 0; text-align: right; }
+  p.cap { font-size: 1rem; line-height: 1.45; margin: 14px 0 0; text-align: justify; }
+  a { color: #0000ee; }
+</style>
+</head>
+<body>
+<main>
+  <h1>RIND-Weaver: 3D localization under 5%, 10%, and 15% observation budgets</h1>
+  <p class="sub">Animated Figure 2b from the statement. The model acquires one observation window per step, then the view turns once around the final scene.</p>
+  <div class="fig" id="fig" title="Click to pause or resume">
+    <img src="figure2b.jpg" alt="RIND-Weaver 3D localization under 5%, 10%, and 15% observation budgets">
+  </div>
+  <p class="hint">Click the figure to pause or resume.</p>
+  <p class="cap"><b>Figure 2b.</b> RIND-Weaver 3D localization under 5%, 10%, and 15% observation budgets.
+  Brown: observed region <i>U<sub>t</sub></i>, the union of cubic windows acquired one per step (square: first, blue edge: newest).
+  Blue-gray: obstacles, which block straight paths from sources. Response: summed strength of visible sources, from black (none) to light yellow (all).
+  Location fields <i>P<sub>j</sub></i>(<i>s</i>) are colored per source, and &times; marks true sources.
+  Paper: <a href="../rind.pdf">RIND-Weaver: Learning Nonlocal Spatial Reasoning from Local Observations through RIND Inversion</a>.</p>
+</main>
+<script>
+const BOXES = [[1.6667, 0.0, 96.6667, 33.6423], [1.6667, 34.3997, 96.6667, 30.297], [1.6667, 65.4542, 96.6667, 33.7685]];
+const COUNTS = [43, 50, 63];
+const SCHED = [[0,0,0,5],[1,1,1,5],[2,2,2,5],[3,3,3,5],[4,4,4,5],[5,5,5,5],[6,6,6,5],[7,7,7,5],[8,8,8,5],[9,9,9,5],[10,10,10,5],[11,11,11,5],[12,12,12,5],[13,13,13,5],[13,14,14,5],[13,15,15,5],[13,16,16,5],[13,17,17,5],[13,18,18,5],[13,19,19,5],[13,20,20,5],[13,20,21,5],[13,20,22,5],[13,20,23,5],[13,20,24,5],[13,20,25,5],[13,20,26,5],[13,20,27,5],[13,20,28,5],[13,20,29,5],[13,20,30,5],[13,20,31,5],[13,20,32,5],[13,20,33,17],[14,21,34,1],[15,22,35,1],[16,23,36,1],[17,24,37,1],[18,25,38,1],[19,26,39,1],[20,27,40,1],[21,28,41,1],[22,29,42,1],[23,30,43,1],[24,31,44,1],[25,32,45,1],[26,33,46,1],[27,34,47,1],[28,35,48,1],[29,36,49,1],[30,37,50,1],[31,38,51,1],[32,39,52,1],[33,40,53,1],[34,41,54,1],[35,42,55,1],[36,43,56,1],[37,44,57,1],[38,45,58,1],[39,46,59,1],[40,47,60,1],[41,48,61,1],[42,49,62,1],[13,20,33,20]];
+const TICK = 100;
+const fig = document.getElementById('fig');
+const rows = BOXES.map((b, j) => {
+  const im = document.createElement('img');
+  im.className = 'row'; im.alt = '';
+  Object.assign(im.style, {left: b[0] + '%', top: b[1] + '%', width: b[2] + '%', height: b[3] + '%'});
+  fig.appendChild(im); return im;
+});
+const src = (j, i) => 'frames/c' + j + '_' + String(i).padStart(2, '0') + '.jpg';
+let pending = COUNTS.reduce((a, b) => a + b, 0);
+COUNTS.forEach((n, j) => { for (let i = 0; i < n; i++) { const p = new Image(); p.onload = p.onerror = () => { if (--pending === 0) start(); }; p.src = src(j, i); } });
+let g = -1, left = 0, paused = false;
+function tick() {
+  if (paused || --left > 0) return;
+  g = (g + 1) % SCHED.length; const f = SCHED[g];
+  for (let j = 0; j < rows.length; j++) { const s = src(j, f[j]); if (!rows[j].src.endsWith(s)) rows[j].src = s; }
+  left = f[f.length - 1];
+}
+function start() { tick(); setInterval(tick, TICK); }
+fig.addEventListener('click', () => { paused = !paused; });
+</script>
+</body>
+</html>
