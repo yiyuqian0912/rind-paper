@@ -4,88 +4,246 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>RIND-Weaver · 3D source localization</title>
+<meta name="description" content="Explore how RIND-Weaver locates hidden sources in 3D by collecting local measurements one window at a time.">
 <style>
-:root{--ink:#152838;--dim:#536878;--line:#d5dfe4;--accent:#006b72;--wash:#edf6f4;--paper:#fff;--serif:Georgia,'Times New Roman',serif}
-*{box-sizing:border-box}body{margin:0;background:var(--paper);font:16px/1.48 -apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;color:var(--ink)}
-main{width:min(1180px,93vw);margin:0 auto;padding:32px 0 42px}
-header,.row,.tools,.tabs,.scrubber,.controls,.tagline{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header,.row,.tools{justify-content:space-between}
-header{padding-bottom:15px;border-bottom:1px solid var(--line);margin-bottom:20px}
-.tagline{font-size:12px;font-weight:650;letter-spacing:.13em;text-transform:uppercase;color:var(--accent)}
-a{color:var(--accent);text-decoration-thickness:1px;text-underline-offset:4px;font-size:14px}
-h1,h2,h3,p{margin:0}h1,h2,h3{font-family:var(--serif);font-weight:normal;line-height:1.13}h1{font-size:clamp(34px,4.2vw,54px);letter-spacing:-.046em}h1 span{color:var(--dim);font-size:.61em;letter-spacing:-.025em}
-h2{font-size:28px;letter-spacing:-.02em}h3{font-size:21px}
-.lead{font:19px/1.5 var(--serif);max-width:920px;margin:12px 0 20px;color:#33495a}
-button,select,input{font:inherit;color:inherit}button,select{font-size:14px;line-height:1.25;min-height:35px;padding:8px 13px;border:1px solid var(--line);border-radius:6px;background:#fff;cursor:pointer;transition:background .18s}
-button:hover,select:hover{background:#f1f5f6}button[aria-pressed=true],button.solid{background:var(--accent);border-color:var(--accent);color:white}
-button:focus-visible,input:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid #49a8bc;outline-offset:3px}
-.tabs{gap:27px;border-bottom:1px solid var(--line);margin:12px 0 21px}
-.tabs button{border:0;border-radius:0;padding:12px 0;color:var(--dim);background:none;font-weight:530;position:relative;font-size:15px}
-.tabs button[aria-pressed=true]{color:var(--accent);font-weight:650}
-.tabs button[aria-pressed=true]::after{content:"";height:3px;position:absolute;inset:auto 0 -1px;background:var(--accent)}
-small,.quiet,label,.legend,output{font-size:13px;color:var(--dim)}.quiet{line-height:1.6}small{display:block;margin:5px 0}
-.pill{color:var(--accent);font-size:12px;letter-spacing:.06em;text-transform:uppercase}
-#tag{margin-top:5px}#tag b{color:#93451b}
-.group{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap}
-.group button{padding:6px 12px}
-.tools{padding:13px 0;min-height:55px}.controls{gap:9px}
-input[type=range]{height:22px;margin:0;accent-color:var(--accent);cursor:pointer}
-input[type=checkbox]{accent-color:var(--accent);vertical-align:middle}
-#context label{display:inline-flex;align-items:center;gap:4px}
-#opacity{width:100px}#opacityValue{min-width:4ch;font-variant-numeric:tabular-nums}
-.fig{display:grid;grid-template-columns:repeat(3,1fr);border-block:1px solid var(--line);background:linear-gradient(#fbfcfd,#f6f9fa)}
-.panel{min-width:0;display:flex;flex-direction:column;padding:17px 0 13px;text-align:center}.panel+.panel{border-left:1px solid #e0e7eb}
-canvas{display:block;width:100%;aspect-ratio:1.22;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
-.sub{font-variant-numeric:tabular-nums;color:var(--dim);font-size:14px;min-height:21px;padding:0 8px}.sub strong{color:var(--ink)}
-.legend{display:flex;gap:9px;align-items:center;flex-wrap:wrap}.gradient{display:inline-block;width:110px;height:9px;background:linear-gradient(90deg,#191933,#513c8a,#a43975,#e76c42,#fec864,#fff2b0);border-radius:2px}.sq{display:inline-block;width:10px;height:10px;margin-right:4px}
-.scrubber{padding:12px 0}.scrubber input{flex:1;min-width:100px}.scrubber output{font-variant-numeric:tabular-nums;min-width:95px}
-#help{max-width:925px;color:#344c5c;margin:4px 0 9px;font-size:15px}
-#tech{margin-top:27px;border-top:1px solid var(--line);padding:18px 0}#tech h2{font-size:23px}
-.stages{display:grid;grid-template-columns:repeat(4,1fr);gap:22px;margin:15px 0;font-size:14px;color:var(--dim)}.stages b{display:block;color:var(--ink);margin-bottom:4px}
-#layerbar{display:flex;gap:7px;flex-wrap:wrap;align-items:center}#layerbar:empty{display:none}
-#layerbar button{font-size:13px;min-height:30px;padding:4px 10px}
-#attention{font-variant-numeric:tabular-nums;margin:10px 0 6px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
-#attention:empty{display:none}#mix{height:9px;display:flex;overflow:hidden;flex:1;min-width:130px;border-radius:4px}
-.scroll{overflow-x:auto;margin:20px 0}
-table{width:100%;border-collapse:collapse;font-size:16px;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
-td,th{padding:14px 11px;border-bottom:1px solid var(--line)}
-th{color:var(--dim);font-size:13px;font-weight:600}td:first-child,th:first-child{text-align:left}
-tbody tr:hover{background:var(--wash)}table small{font-size:12px}td:last-child{padding-right:20px}
-#note{max-width:960px}#turn{min-width:83px}.statLabel{font-size:13px;font-weight:500;color:var(--dim)}
+:root{--ink:#122d3b;--dim:#516977;--teal:#006f6a;--line:#dce5e8;--wash:#e8f5f1;--serif:Georgia,'Times New Roman',serif}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.5 -apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;color:var(--ink);background:#f6f9fa}
+h1,h2,h3,p{margin:0}
+button,select,input{font:inherit;color:inherit;accent-color:var(--teal);margin:0}
+button,select,summary,a{cursor:pointer;-webkit-tap-highlight-color:transparent}
+button,select,summary,.paper{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:36px;background:none;border:0;padding:7px 10px;font-size:14px;line-height:1.3;border-radius:8px;font-weight:550;text-decoration:none;white-space:nowrap}
+button:hover,.paper:hover,summary:hover,button[aria-pressed=true]{color:var(--teal);background:var(--wash)}
+summary{list-style:none}summary::-webkit-details-marker{display:none}
+a:focus-visible,button:focus-visible,select:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid #479da8;outline-offset:2px}
+svg{flex:none}
+header{background:white;border-bottom:1px solid var(--line)}
+.wrap{max-width:1280px;width:92%;margin:0 auto}
+header .wrap,.brand,.tabs,.intro,.controls,.group,.toolbar,.scrubber,.camera,.legend,#layerbar,#attention,#context label,#plane{display:flex;align-items:center}
+header .wrap{gap:clamp(24px,5vw,80px);height:72px}
+.brand{gap:10px;color:var(--teal);white-space:nowrap}
+h1,h2{font-family:var(--serif);font-weight:500;line-height:1.15;letter-spacing:-.035em}
+h1{font-size:29px;font-weight:600;color:var(--ink)}
+.tabs{gap:clamp(17px,2.25vw,38px);height:100%}
+.tabs button{color:var(--dim);font-weight:550;height:100%;border-radius:0;position:relative;padding:0;background:transparent;letter-spacing:-.01em}
+.tabs button[aria-pressed=true],.tabs button:hover{color:var(--teal)}
+.tabs button[aria-pressed=true]::after{content:"";height:3px;position:absolute;inset:auto 0 -1px;background:var(--teal);border-radius:3px 3px 0 0}
+.paper{margin-left:auto;border:1px solid var(--line);padding-inline:14px;color:var(--ink);font-size:13px}
+main{padding-bottom:30px}
+.intro{justify-content:space-between;gap:14px;flex-wrap:wrap;margin:clamp(23px,3.8vh,46px) 0 clamp(19px,3vh,34px)}
+h2{font-size:clamp(30px,2.6vw,39px)}
+#tag,#note,.sub,.legend,.statLabel,label,output,small{color:var(--dim);font-size:13px}
+#tag{margin-top:7px;font-size:14px;word-spacing:.04em}
+#options{gap:14px}
+.statLabel{font-size:14px;font-weight:500}
+.group{gap:3px;padding:3px;background:#e5edef;border-radius:11px}
+.group button{font-size:14px;min-width:54px;padding:7px 14px;color:#405967;font-variant-numeric:tabular-nums}
+.group button:hover{background:#f7fafb}
+.group button[aria-pressed=true],#play{background:var(--teal);color:white;box-shadow:0 2px 4px #11393e14}
+#viewer,.scroll{background:white;border:1px solid #d6e1e5;box-shadow:0 3px 5px #203e4e04,0 12px 30px #203e4e06;border-radius:16px}
+#panelSwitch{display:none}
+.fig{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));counter-reset:panel;background:linear-gradient(180deg,#fff 10%,#f8fbfc 70%,#fff);border-radius:inherit;padding:22px 0 17px}
+.panel{display:flex;align-items:center;flex-direction:column;text-align:center;counter-increment:panel;min-width:0}
+.panel+.panel{border-left:1px solid #e4ebee}
+h3{display:flex;align-items:center;gap:9px;font-size:clamp(16px,1.38vw,20px);font-weight:620;letter-spacing:-.025em;line-height:1.45}
+h3::before{content:"0" counter(panel);color:var(--teal);font-size:12px;font-weight:650;letter-spacing:.05em}
+.sub{font-variant-numeric:tabular-nums;min-height:21px;margin-top:3px;padding:0 8px}
+.sub strong{font-weight:600;color:#34515f}
+canvas{display:block;width:100%;height:auto;max-height:46vh;aspect-ratio:800/656;object-fit:contain;touch-action:none;cursor:grab;margin:6px auto}
+canvas:active{cursor:grabbing}
+.legend,#layerbar{justify-content:center;gap:8px 13px;flex-wrap:wrap;min-height:32px;padding:0 8px;font-size:12px;font-variant-numeric:tabular-nums}
+.legend span,#layerbar span{display:inline-flex;align-items:center;gap:5px}
+.sq{display:inline-block;width:10px;height:10px;border-radius:2px}
+.gradient{height:8px;width:clamp(65px,7vw,112px);border-radius:5px;background:linear-gradient(90deg,#191933,#513c8a,#a43975,#e76c42,#fec864,#fff2b0);box-shadow:inset 0 0 0 1px #121b2512}
+#layerbar{gap:5px}
+#layerbar:not(:empty){padding:0 5px}
+#layerbar button{font-size:12px;border:1px solid var(--line);padding:4px 9px;min-height:30px;border-radius:15px;gap:5px}
+#layerbar button[aria-pressed=true]{border-color:#bcded9}
+#layerbar button::before{content:"";width:8px;height:8px;background:var(--track);border-radius:50%}
+#layerbar button:first-child::before{display:none}
+#layerbar button[aria-pressed=true]::before{background:white}
+#attention{flex-wrap:wrap;gap:8px 14px;justify-content:center;padding:0 25px 14px;font-size:12px;font-variant-numeric:tabular-nums}
+#attention:empty{display:none}
+#mix{height:7px;display:flex;overflow:hidden;flex:1;min-width:130px;border-radius:4px}
+.toolbar{border-top:1px solid var(--line);padding:15px 22px;gap:24px}
+.scrubber,#plane{flex:1;min-width:0;gap:10px}
+#play{border-radius:50%;width:40px;height:40px;padding:0;flex:none}
+#play:hover{background:#005853}
+#play[aria-label=Play] .pause,#play[aria-label=Pause] .play{display:none}
+#play .play{margin-left:2px}
+.icon{padding:0;width:36px;height:36px;flex:none}
+#start,.camera{color:#395664}
+input[type=range]{height:24px;cursor:pointer;min-width:0}
+#step,#cut{flex:1;width:100%}
+#step{appearance:none;-webkit-appearance:none;background:transparent}
+#step::-webkit-slider-runnable-track{background:linear-gradient(to right,var(--teal) var(--pos),#dce8ea var(--pos));border-radius:3px;height:5px}
+#step::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:15px;height:15px;border-radius:50%;background:var(--teal);margin-top:-5px;box-shadow:0 0 0 3px white,0 0 0 4px #bfd9d7}
+#step::-moz-range-track{height:5px;background:#dce8ea;border-radius:3px}
+#step::-moz-range-progress{height:5px;background:var(--teal);border-radius:3px}
+#step::-moz-range-thumb{width:15px;height:15px;border:2px solid white;border-radius:50%;background:var(--teal)}
+output{font-variant-numeric:tabular-nums;white-space:nowrap}
+#counter,#height{min-width:82px;text-align:right;color:var(--ink);margin-left:5px}
+#height{min-width:55px}
+.camera{gap:4px;border-left:1px solid var(--line);padding-left:17px;flex:none}
+.camera button,.camera summary{font-size:13px}
+#settings{position:relative}
+#settings[open] summary{background:var(--wash);color:var(--teal)}
+#context{position:absolute;z-index:2;bottom:calc(100% + 12px);right:0;display:grid;grid-template-columns:1fr auto;align-items:center;gap:12px;padding:17px 19px;width:min(255px,85vw);box-shadow:0 6px 32px #13304120;background:white;border:1px solid var(--line);border-radius:13px}
+#context label{gap:8px;color:var(--ink)}
+#context label:not([for]),#mode,#opacity{grid-column:1/-1}
+#opacity{grid-row:2;width:100%}
+#mode{border:1px solid var(--line)}
+input[type=checkbox]{height:16px;width:16px;vertical-align:middle}
+#help{margin:18px 2px 0;font-size:14px;color:#465f6c;max-width:940px}
+#tech{margin-top:20px;border-top:1px solid var(--line);padding:12px 0}
+#tech summary{display:flex;justify-content:flex-start;gap:9px;color:var(--teal);padding:10px 2px;white-space:normal;font-size:14px}
+#tech summary:hover{background:none;color:#004c46}
+#tech summary::before{content:"";border-right:1.6px solid;border-bottom:1.6px solid;transform:rotate(-45deg);height:6px;width:6px;margin-right:3px}
+#tech[open] summary::before{transform:rotate(45deg) translate(-1px,-1px)}
+#tech summary span{margin-left:auto;font-size:12px;font-weight:500;color:var(--dim);letter-spacing:.04em}
+.stages{display:grid;grid-template-columns:repeat(4,1fr);gap:24px;margin:12px 0 18px;font-size:14px;color:var(--dim)}
+.stages b{display:block;color:var(--ink);margin-bottom:4px;font-weight:600}
+#note{max-width:970px;line-height:1.65}
+.scroll{overflow:auto}#metric{display:none}
+table{width:100%;border-collapse:collapse;white-space:nowrap;text-align:right;font-size:16px;font-variant-numeric:tabular-nums}
+td,th{padding:16px 21px;border-bottom:1px solid var(--line)}
+th{color:var(--dim);font-size:13px;font-weight:600;background:#f9fbfc}
+td:first-child,th:first-child{text-align:left}
+td:nth-child(5){color:var(--teal)}
+tr:last-child td{border:0}
+tbody tr:hover{background:var(--wash)}
+table small{display:block;margin-top:2px;font-size:12px}
 [hidden]{display:none!important}
-@media(max-width:800px){main{width:94vw;padding-top:20px}.tabs{gap:14px}.tabs button{font-size:14px}.panel h3{font-size:18px}.stages{grid-template-columns:repeat(2,1fr)}.controls{gap:5px}}
-@media(max-width:640px){.fig,.stages{grid-template-columns:1fr}.panel+.panel{border-left:0;border-top:1px solid var(--line)}.panel canvas{max-width:325px;margin:auto}.lead{font-size:17px}h1 span{display:block;margin-top:6px}.tagline{font-size:10px}.tabs{gap:12px;margin-bottom:14px}.tabs button{font-size:13px}.tools{align-items:flex-start}h2{font-size:25px}#cut{width:113px}.group button{padding-inline:9px}}
+@media(max-height:800px) and (min-width:761px){
+ header .wrap{height:62px}.intro{margin:20px 0 17px}.fig{padding:16px 0 12px}canvas{margin:3px auto;max-height:43vh}
+ .toolbar{padding:11px 18px}#help{margin-top:14px}#tech{margin-top:14px;padding-top:6px}
+}
+@media(max-width:1120px){
+ .wrap{width:95%}.legend{gap:5px 9px}.fig{padding-bottom:15px}
+ .toolbar{padding-inline:14px;gap:13px}.camera{padding-left:10px}
+ #layerbar button{padding-inline:7px}.tabs{gap:19px}header .wrap{gap:26px}
+ h1{font-size:26px}#tag{font-size:13px}
+}
+@media(max-width:960px){
+ .stages{grid-template-columns:repeat(2,1fr)}
+ .wrap{width:96%}.tabs{gap:15px}.tabs button{font-size:13px}
+ header .wrap{gap:16px}h1{font-size:24px}.brand{gap:7px}.brand svg{width:25px}
+ .paper{padding-inline:10px}.panel .sub,.legend{font-size:12px}
+ #layerbar button{padding-inline:6px}
+ #tag{margin-top:5px}
+ .toolbar{gap:11px}.camera{gap:2px;padding-left:9px}.scrubber{gap:8px}
+ td,th{padding:14px}
+}
+@media(min-width:761px) and (max-width:940px){
+ #layerbar{gap:3px}#layerbar button{font-size:11px;padding:4px 5px;gap:3px}
+ #layerbar button::before{height:6px;width:6px}
+ .legend{font-size:11px;gap:5px 7px;padding:0 3px}.legend span{gap:3px}
+ .sq{width:8px;height:8px}
+}
+@media(max-width:760px){
+ .wrap{width:calc(100% - 30px)}
+ header .wrap{height:auto;flex-wrap:wrap;gap:0;padding-top:12px}
+ .tabs{order:3;justify-content:space-between;width:100%;height:44px;gap:13px;overflow-x:auto;scrollbar-width:none}
+ .tabs button{font-size:13px;flex:none}
+ .paper{min-height:32px;font-size:13px;padding:5px 10px}
+ .intro{margin:20px 1px 14px;gap:13px}.intro>div{width:100%}h2{font-size:28px}
+ #tag{font-size:12px}#options{justify-content:space-between;gap:5px}.statLabel{font-size:13px}
+ .group{gap:1px}.group button{min-width:42px;min-height:30px;font-size:13px;padding:6px 9px}
+ .fig{display:block;padding:0 0 12px}
+ #panelSwitch{display:flex;gap:2px;margin:9px 10px 0;padding:3px;background:#ecf2f4;border-radius:10px}
+ #panelSwitch button{font-size:13px;flex:1;min-width:0;min-height:34px;padding:5px 0;color:var(--dim);font-weight:550}
+ #panelSwitch button[aria-pressed=true]{color:var(--teal);background:white;box-shadow:0 1px 3px #10283818}
+ .panel[data-active=false]{display:none}
+ .panel+.panel{border-left:0}.panel h3{display:none}.sub{margin:12px 0 0}
+ canvas{max-height:min(36svh,365px);margin:5px auto}
+ .legend{gap:5px 9px;font-size:12px;padding:0 4px}
+ .toolbar{flex-wrap:wrap;padding:11px 13px 6px;gap:6px}
+ .scrubber,#plane{flex:auto;width:100%;gap:6px}#play{width:36px;height:36px}
+ #counter{font-size:12px;min-width:74px}.camera{border:0;padding:0;margin:auto;justify-content:center;gap:8px}
+ #context{right:-12px}
+ #attention{font-size:11px;gap:6px;padding:0 10px 10px}#mix{min-width:100%}
+ #help{font-size:13px;margin-top:13px}
+ #tech{margin-top:14px;padding-top:5px}.stages{gap:15px;margin-top:6px}
+ td,th{padding:12px 14px;font-size:14px}th,table small{font-size:12px}
+ #metric{display:block;background:white;border:1px solid var(--line);max-width:45vw;font-size:13px;padding:6px}
+ #options:has(#metric){flex-wrap:wrap}
+ #options label{font-size:12px}
+ table .secondary{display:none}
+ td:first-child,th:first-child{background:#f9fbfc;border-right:1px solid var(--line)}
+}
+@media(max-width:520px){
+ .stages{grid-template-columns:1fr}
+ .tabs:has(button:nth-child(4)){height:auto;display:grid;grid-template-columns:1fr 1fr;gap:0 12px;padding-top:6px}
+ .tabs:has(button:nth-child(4)) button[aria-pressed=true]{background:var(--wash);border-radius:7px}
+ .tabs:has(button:nth-child(4)) button::after{display:none}
+}
+@media(max-width:370px){
+ .wrap{width:calc(100% - 18px)}
+ #tag{font-size:11px}.intro{margin:13px 0 11px;gap:9px}
+ canvas{max-height:32vh}
+ .tabs{gap:7px}.tabs button,#panelSwitch button,.legend{font-size:12px}
+ #options{flex-wrap:wrap}.group button{font-size:12px;min-width:38px}
+}
 </style>
 </head>
 <body>
-<main>
-<header><div class="tagline"><svg width="30" height="32" viewBox="0 0 30 32" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M15 1 29 9v14l-14 8-14-8V9ZM1 9l14 8 14-8M15 17v14M8 5l14 8v14M22 5 8 13v14"/></svg>RIND3D-100K &nbsp; / &nbsp; Research demo</div>
-<a href="https://yiyuqian0912.github.io/rind-paper/rind.pdf" target="_blank" rel="noopener">Read the paper ↗</a></header>
-<h1>RIND-Weaver <span> &nbsp; 3D source localization</span></h1>
-<p class="lead">Where are the sources behind the obstacles? RIND-Weaver chooses where to measure next and updates a probability field for each inferred source using only local observations.</p>
-<nav class="tabs" aria-label="Explore the demo" id="tabs"></nav>
-<div class="row"><div><h2 id="headline"></h2><div id="tag" class="quiet"></div></div><div id="options" class="controls"></div></div>
-<section id="viewer">
-<div class="tools"><div class="controls" id="context"></div>
-<div class="controls"><span class="quiet">Drag to rotate</span><button id="turn">Rotate</button><button id="reset">Reset view</button></div></div>
-<div class="fig">
-<div class="panel"><h3></h3><canvas width="800" height="656"></canvas><div class="sub"></div></div>
-<div class="panel"><h3></h3><canvas width="800" height="656"></canvas><div class="sub"></div></div>
-<div class="panel"><h3></h3><canvas width="800" height="656"></canvas><div class="sub"></div></div>
+<header>
+<div class="wrap">
+ <div class="brand">
+  <svg width="30" height="32" viewBox="0 0 30 32" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.55" aria-hidden="true"><path fill="#ebf8f4" d="M15 1 29 9v14l-14 8-14-8V9Z"/><path d="M1 9l14 8 14-8M15 17v14M8 5l14 8v14M22 5 8 13v14"/></svg>
+  <h1>RIND-Weaver</h1>
+ </div>
+ <nav class="tabs" aria-label="Explore the demo" id="tabs"></nav>
+ <a class="paper" href="https://yiyuqian0912.github.io/rind-paper/rind.pdf" target="_blank" rel="noopener">Paper
+ <svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 16 16 4M5 4h11v11"/></svg></a>
 </div>
-<div class="scrubber" hidden id="timeline"><button id="play" class="solid">Play</button><button id="start">Restart</button><input type="range" id="step" min="0" aria-label="Observation step"><output id="counter"></output></div>
-<div class="tools"><div class="legend" id="legend"></div><div class="legend" id="legend2"></div></div>
-<div id="layerbar"></div><div id="attention" class="quiet"></div>
-</section>
-<div class="scroll" id="bench" hidden></div>
-<p id="help"></p><p id="note" class="quiet"></p>
-<section id="tech"><h2>How the model searches</h2>
-<div class="stages">
-<div><b>01 &nbsp; Recover regions</b>Local gradients help separate a sustained change in response from fluctuations that reverse direction.</div>
-<div><b>02 &nbsp; Separate contributions</b>A recurrent graph network groups the recovered regions into overlapping response layers.</div>
-<div><b>03 &nbsp; Locate and track</b>The locator maps each informative layer to a global field. Estimated strengths link evidence across windows for the same source.</div>
-<div><b>04 &nbsp; Choose the next window</b>The attention policy weighs the tracked sources and exploration, then selects an adjacent region that fits the remaining budget.</div>
+</header>
+<main class="wrap">
+<div class="intro">
+ <div><h2 id="headline"></h2><p id="tag"></p></div>
+ <div id="options" class="controls"></div>
 </div>
+<section id="viewer" aria-labelledby="headline">
+ <div id="panelSwitch" role="group" aria-label="3D view"></div>
+ <div class="fig">
+  <div class="panel"><h3></h3><div class="sub"></div><canvas width="800" height="656"></canvas><div class="legend" id="legend"></div></div>
+  <div class="panel"><h3></h3><div class="sub"></div><canvas width="800" height="656"></canvas><div class="legend" id="legend2"></div></div>
+  <div class="panel"><h3></h3><div class="sub"></div><canvas width="800" height="656"></canvas><div id="layerbar" role="group" aria-label="Source tracks"></div></div>
+ </div>
+ <div id="attention"></div>
+ <div class="toolbar">
+  <div class="scrubber" hidden id="timeline">
+   <button id="play" aria-label="Play" title="Play">
+    <svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" class="play" aria-hidden="true"><path d="M4 1.8Q4 .7 5 1.3L16 8.2Q17.2 9 16 9.8L5 16.7Q4 17.3 4 16.2Z"/></svg>
+    <svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" class="pause" aria-hidden="true"><rect x="3" y="2" width="4" height="14" rx="1"/><rect x="11" y="2" width="4" height="14" rx="1"/></svg>
+   </button>
+   <button id="start" class="icon" aria-label="Restart" title="Restart"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 4v6h6M4 10a8.3 8.3 0 1 1 .5 5"/></svg></button>
+   <input type="range" id="step" min="0" aria-label="Observation step">
+   <output id="counter" for="step"></output>
+  </div>
+  <div id="plane" hidden></div>
+  <div class="camera">
+   <button id="turn" aria-pressed="false"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M9 16c-4-.7-7-2.5-7-5 0-2.9 4.4-5 10-5s10 2.1 10 5c0 2.4-2.6 4.3-7.5 5.1M6 12l3.3 4-4.4 2.6"/></svg>Auto-rotate</button>
+   <button id="reset" class="icon" aria-label="Reset view" title="Reset view"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 8V4h5M16 4h5v4M21 16v4h-5M8 20H3v-4"/><circle cx="12" cy="12" r="3"/></svg></button>
+   <details id="settings">
+    <summary><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M3 7h3m4 0h11M3 17h11m4 0h3"/><circle cx="8" cy="7" r="2.4"/><circle cx="16" cy="17" r="2.4"/></svg>Display</summary>
+    <div id="context"></div>
+   </details>
+  </div>
+ </div>
 </section>
+<div class="scroll" id="bench" hidden tabindex="0" role="region" aria-label="Benchmark results"></div>
+<p id="help"></p>
+<details id="tech">
+ <summary>How it works <span>RIND3D-100K</span></summary>
+ <div class="stages">
+  <div><b>01 &nbsp; Recover regions</b>Local gradients distinguish sustained changes in response from fluctuations that reverse direction.</div>
+  <div><b>02 &nbsp; Separate contributions</b>A recurrent graph network groups the recovered regions into overlapping response layers.</div>
+  <div><b>03 &nbsp; Locate and track</b>The locator maps each informative layer to a global probability field. Estimated strengths link observations of the same source.</div>
+  <div><b>04 &nbsp; Choose the next window</b>The attention policy weighs the tracked sources and exploration, then selects an adjacent region within the remaining budget.</div>
+ </div>
+ <p id="note"></p>
+</details>
 <noscript>Please enable JavaScript to view the 3D data.</noscript>
 </main>
 <script>
@@ -98,7 +256,22 @@ function button(parent,txt,cb,selected){
  const e=document.createElement('button');e.textContent=txt;e.onclick=cb;if(selected!==undefined)e.setAttribute('aria-pressed',selected);
  $(parent).appendChild(e);return e
 }
-function headings(titles,subs){panels.forEach((p,i)=>{p.querySelector('h3').textContent=titles[i];p.querySelector('.sub').innerHTML=subs[i];cvs[i].setAttribute('aria-label',titles[i])})}
+function headings(titles,subs){
+ const labels=view==='sample'?['Measured','Recovered','Reference']:['Region',display==='layer'?'Layer':display==='clean'?'Recovered':'Response','Sources'];
+ panels.forEach((p,i)=>{
+  p.querySelector('h3').textContent=titles[i];p.querySelector('.sub').innerHTML=subs[i];
+  cvs[i].setAttribute('aria-label',titles[i]);cvs[i].title='Drag to rotate all views';
+  const toggle=$('panelSwitch').children[i];toggle.textContent=labels[i];toggle.setAttribute('aria-label',titles[i])
+ })
+}
+function focusPanel(n){
+ panels.forEach((p,i)=>{p.dataset.active=String(i===n);$('panelSwitch').children[i].setAttribute('aria-pressed',i===n)})
+}
+panels.forEach((_,i)=>button('panelSwitch','',()=>focusPanel(i)));
+document.addEventListener('click',e=>{if(!$('settings').contains(e.target))$('settings').open=false});
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&$('settings').open){$('settings').open=false;$('settings').querySelector('summary').focus()}
+});
 function decode(b){return Uint8Array.from(atob(b),ch=>ch.charCodeAt(0))}
 const anchors=[[25,25,51],[81,60,138],[164,57,117],[231,108,66],[254,200,100],[255,242,176]];
 const cmap=Array.from({length:255},(_,j)=>{let x=j*5/254,l=Math.min(4,Math.floor(x));return anchors[l].map((v,k)=>Math.round(v+(anchors[l+1][k]-v)*(x-l)))});
@@ -111,7 +284,8 @@ const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
 const sample=data.sample;
 function project(x,y,z){
  const a=Math.cos(yaw),b=Math.sin(yaw),c=Math.cos(tilt),s=Math.sin(tilt),depth=-x*b+y*a;
- return [400+340*(x*a+y*b),333+340*(depth*s-z*c),depth*c+z*s]
+ const scale=view==='sample'?310:362;
+ return [400+scale*(x*a+y*b),328+scale*(depth*s-z*c),depth*c+z*s]
 }
 function polygon(ctx,ps,fill,stroke,width=1){
  ctx.beginPath();ps.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();
@@ -122,7 +296,7 @@ function outline(ctx,o,s,c,w,fill){
  for(const face of [[0,1,3,2],[4,5,7,6],[0,1,5,4],[2,3,7,6],[0,2,6,4],[1,3,7,5]])polygon(ctx,face.map(i=>pts[i]),fill,c,w)
 }
 function resetView(){yaw=-.71;tilt=.46;rotate(false);draw()}
-function rotate(state){turn=state;$('turn').textContent=turn?'Stop turn':'Rotate';$('turn').setAttribute('aria-pressed',turn)}
+function rotate(state){turn=state;$('turn').setAttribute('aria-pressed',turn)}
 function marker(ctx,pt){
  let [x,y]=project(...pt.map(v=>v/1024-.5));ctx.beginPath();ctx.moveTo(x-8,y-8);ctx.lineTo(x+8,y+8);ctx.moveTo(x-8,y+8);ctx.lineTo(x+8,y-8);
  ctx.strokeStyle='#fff';ctx.lineWidth=9;ctx.stroke();ctx.strokeStyle='#102130';ctx.lineWidth=4.5;ctx.stroke()
@@ -154,19 +328,20 @@ function cube(ctx,faces){
  }
 }
 function noise(){
- $('headline').textContent='Recovering the signal from noisy measurements';
- $('tag').textContent='Scene 33  ·  Window 3  ·  64³ voxels  ·  Three contributing sources';
+ $('headline').textContent='Signal recovery';
+ $('tag').textContent='Scene 33  ·  Window 3  ·  64³ voxels  ·  3 sources';
  $('options').innerHTML='<span class="statLabel">Perturbation</span><div class="group" id="levels"></div>';
  [0,5,10].forEach(p=>button('levels',p?'±'+p+'%':'Clean',()=>{casePct=p;noise()},p===casePct));
- $('context').innerHTML='<label for="cut">Cut height</label><input id="cut" type="range" min="1" max="64" value="'+cut+'"><output id="height"></output>';
+ $('plane').innerHTML='<label for="cut">Cut height</label><input id="cut" type="range" min="1" max="64" value="'+cut+'"><output id="height" for="cut"></output>';
  const c=sample.cases[casePct];volumes=[c.raw,c.clean,sample.ref].map(decode);
  function refresh(){$('height').textContent=cut+' / 64';cached=volumes.map(faceTextures);draw()}
  $('cut').oninput=e=>{cut=+e.target.value;refresh()};
  headings(['Measured response','Recovered response','Clean reference'],['MAE <strong>'+c.before.toFixed(6)+'</strong>','MAE <strong>'+c.after.toFixed(6)+'</strong>','Simulation only']);
- $('legend').innerHTML='Response &nbsp; 0 <span class="gradient"></span> '+sample.max.toFixed(2)+' &nbsp; <span><i class="sq" style="background:#9fb8c6"></i>Obstacle</span>';
- $('legend2').textContent=fmt(c.regions)+' connected regions after recovery';
- $('help').textContent='Move the cutting plane to inspect the same depth in all three volumes. Each source contribution fluctuates independently before the signals add up. The model estimates the noise level from the resulting measurements.';
- $('note').textContent='This example uses a recorded RIND3D window and the trained adaptive gate. The mean absolute error (MAE) uses all free voxels in the full window. The clean reference is used only for evaluation.';
+ const scale='0 <span class="gradient"></span> '+sample.max.toFixed(2)+' <span><i class="sq" style="background:#9fb8c6"></i>Obstacle</span>';
+ $('legend').innerHTML=$('layerbar').innerHTML=scale;
+ $('legend2').textContent=fmt(c.regions)+' recovered regions';
+ $('help').textContent='Move the cutting plane to compare the same slice across all three volumes. Mean absolute error (MAE) uses every free voxel in the window.';
+ $('note').textContent='Each source contribution fluctuates independently before the signals add up. The trained adaptive gate estimates the noise level from the combined measurements. The clean reference is used only for evaluation.';
  refresh()
 }
 
@@ -276,18 +451,20 @@ function draw(){
 }
 function showFrame(i){
  frame=i;const f=m.frames[i],latest=m.version===2;
- $('counter').textContent='Read '+(i+1)+' of '+m.frames.length;$('step').value=i;
+ $('counter').textContent='Step '+(i+1)+' / '+m.frames.length;$('step').value=i;
+ $('step').style.setProperty('--pos',100*i/Math.max(1,m.frames.length-1)+'%');
+ $('step').setAttribute('aria-valuetext',$('counter').textContent);
  if(!f.tracks.some(t=>t[0]===selected)){selected=-1;if(display==='layer')display='raw'}
  $('layerbar').innerHTML='';
  if(f.tracks.length){
-  button('layerbar','All tracks',()=>{selected=-1;display='raw';showFrame(frame)},selected===-1);
+  button('layerbar','All',()=>{selected=-1;display='raw';showFrame(frame)},selected===-1).title='Show all tracks';
   for(const [j,,a] of f.tracks){
-   const btn=button('layerbar','Track '+(j+1)+' · '+a.toFixed(3),()=>{selected=j;display=latest?'layer':'raw';showFrame(frame)},j===selected);
-   btn.title='Estimated strength '+a.toFixed(4);
-   btn.style.borderColor=clr(j);btn.style.color=j===selected?'white':clr(j);
+   const btn=button('layerbar','Track '+(j+1),()=>{selected=j;display=latest?'layer':'raw';showFrame(frame)},j===selected);
+   btn.title='Estimated strength '+a.toFixed(4);btn.style.setProperty('--track',clr(j));
+   btn.style.color=j===selected?'white':clr(j);
    if(j===selected)btn.style.background=clr(j)
   }
- }
+ }else $('layerbar').textContent=truth?'× True source':'Waiting for evidence';
  if(latest){
   const a=f.attention;
   $('attention').textContent=a.length?'Next window · Attention':'Observation budget reached.';
@@ -302,25 +479,30 @@ function showFrame(i){
   $('mode').value=display;
   $('maskoption').disabled=selected===-1
  }
- headings(['Observed region',display==='layer'?'Assigned layer':display==='clean'?'Recovered response':'Measured response','Source location fields'],
-  ['<strong>'+percent(f.used/1024**3)+'</strong> of scene · '+fmt(f.used)+' voxels',display==='layer'?'Track '+(selected+1)+' · Block occupancy':'Newest window &nbsp; <strong>'+f.s+'³</strong>',
-  (selected===-1?f.tracks.length+' active track'+(f.tracks.length===1?'':'s'):'Track '+(selected+1))]);
+ const trackLabel=selected===-1?f.tracks.length+' active track'+(f.tracks.length===1?'':'s'):'Track '+(selected+1)+' · Strength '+f.tracks.find(t=>t[0]===selected)[2].toFixed(3);
+ headings(['Observed region',display==='layer'?'Assigned layer':display==='clean'?'Recovered response':'Measured response','Source estimates'],
+  ['<strong>'+percent(f.used/1024**3)+'</strong> observed · '+fmt(f.used)+' voxels',display==='layer'?'Track '+(selected+1)+' · Block occupancy':'Latest window · <strong>'+f.s+'³</strong> voxels',
+  trackLabel+(truth&&f.tracks.length?' &nbsp; · &nbsp; × True source':'')]);
  $('legend2').innerHTML=(display==='layer'?'Layer fraction':'Response')+' &nbsp; 0 <span class="gradient"></span> '+(display==='layer'?'1':m.max.toFixed(2));
  faces=surface();draw()
 }
-function pause(){playing=false;$('play').textContent='Play'}
+function playback(state){
+ playing=state;const label=playing?'Pause':'Play';
+ $('play').setAttribute('aria-label',label);$('play').title=label
+}
+function pause(){playback(false)}
 function play(){
  if(playing){pause();return}
  if(frame===m.frames.length-1)showFrame(0);
- playing=true;$('play').textContent='Pause';t0=performance.now()
+ playback(true);t0=performance.now()
 }
 function movie(){
  const current=view==='current';
  m=data[view][caseIndex];selected=-1;display='raw';points={};pause();
  m.mesh=m.faces.map(f=>f.map(p=>p.map(v=>v/1024-.5)));
  $('timeline').hidden=false;$('step').max=m.frames.length-1;
- $('headline').textContent=current?'Tracking sources with multi-source attention':'From the first observation to three source estimates';
- $('tag').innerHTML=(current?'Attention PPO · ±5% perturbations · No reconstruction veto':'<b>Earlier release</b> · Seed PPO · Clean measurements')+' &nbsp; / &nbsp; Scene '+m.slot;
+ $('headline').textContent='3D source localization';
+ $('tag').textContent='Scene '+m.slot+' · '+m.sources.length+' sources · '+(current?'±5% noise · Attention PPO':'Clean · Seed PPO (archive)');
  $('options').innerHTML='<span class="statLabel">'+(current?'Budget':'Example budget')+'</span><div id="levels" class="group"></div>';
  data[view].forEach((v,i)=>button('levels',v.budget+'%',()=>{caseIndex=i;movie()},i===caseIndex));
  $('context').innerHTML='<label for="opacity">Region opacity</label><input type="range" id="opacity" min="0" max="100" value="'+opacity+'"><output id="opacityValue" for="opacity">'+opacity+'%</output>'+
@@ -328,31 +510,34 @@ function movie(){
   '<label><input type="checkbox" id="truth" '+(truth?'checked':'')+'> True sources ×</label>'+
   (current?'<select aria-label="Signal" id="mode"><option value="raw">Measured</option><option value="clean">Recovered</option><option value="layer" id="maskoption">Assigned layer</option></select>':'');
  $('opacity').oninput=e=>{opacity=+e.target.value;$('opacityValue').textContent=opacity+'%';drawRegion()};
- $('obstacles').onchange=e=>{obstacles=e.target.checked;drawRegion()};
- $('truth').onchange=e=>{truth=e.target.checked;draw()};
+ $('obstacles').onchange=e=>{obstacles=e.target.checked;$('obstacleKey').hidden=!obstacles;drawRegion()};
+ $('truth').onchange=e=>{truth=e.target.checked;showFrame(frame)};
  if(current)$('mode').onchange=e=>{display=e.target.value;showFrame(frame)};
- $('legend').innerHTML='<span><i class="sq" style="background:#5984a6"></i>Obstacle</span><span><i class="sq" style="background:#ffdaac;border:1px solid #ac550c"></i>Observed region</span><span><i class="sq" style="border:2px solid #172837"></i>Start</span><span><i class="sq" style="border:2px solid #00787f"></i>Newest</span>';
- $('help').textContent=current?'Each budget starts a new search from the same point. Select a track to isolate its estimated location and the response blocks assigned to it. Gray blocks have no assigned evidence. The attention values describe the next selected window.':'Each budget shows a different illustrative test scene from the earlier policy. Select a colored track to isolate its probability cloud. The number beside each track is its estimated strength.';
- $('note').textContent='Crosses show simulated source positions for evaluation. Response colors average free voxels in 16³ blocks. Each cloud samples a separate normalized position field. '+(current?(m.selection.startsWith('illustrative')?'This illustrative scene was selected from successful three-source cases at 10% budget.':'This scene is an illustration of a single run.'):'The benchmark tab reports the later attention policy.');
+ $('legend').innerHTML='<span id="obstacleKey"'+(obstacles?'':' hidden')+'><i class="sq" style="background:#5984a6"></i>Obstacle</span>'+'<span><i class="sq" style="background:#ffdaac;border:1px solid #ac550c"></i>Observed</span><span><i class="sq" style="border:2px solid #172837"></i>Start</span><span><i class="sq" style="border:2px solid #00787f"></i>Latest</span>';
+ $('help').textContent='Drag to rotate all views. Select a track to isolate its probability cloud. '+(current?'Each budget starts at the same point.':'Each budget shows a different scene.');
+ $('note').textContent='Crosses mark the simulated sources for evaluation. Response colors average free voxels in 16³ blocks. Each cloud samples a separate normalized location field. '+(current?'Selecting a track reveals its assigned response blocks. Gray blocks have no assigned evidence. Attention weights describe the next window. This replay omits the reconstruction check. '+(m.selection.startsWith('illustrative')?'The example was selected from successful three-source cases at 10% budget.':''):'This replay uses the earlier Seed PPO policy. The benchmark and the method above describe the later attention policy.');
  showFrame(0);
  if(!reducedMotion.matches)play()
 }
 function results(){
- $('headline').textContent='Localization across five observation budgets';
- $('tag').textContent='3,471 held-out scenes · ±5% perturbations · Attention PPO · Registered main run';
- $('options').innerHTML='<label><input id="ci" type="checkbox"> 95% intervals</label>';
+ $('headline').textContent='Localization benchmark';
+ $('tag').textContent='3,471 held-out scenes · ±5% noise · Attention PPO';
+ const metrics=['Union@128','Precision@128','Recall@128','F1@128','Count accuracy'];
+ $('options').innerHTML='<select id="metric" aria-label="Benchmark metric">'+metrics.map(k=>'<option>'+k+'</option>').join('')+'</select><label><input id="ci" type="checkbox"> &nbsp;95% confidence intervals</label>';
  function table(){
-  $('bench').innerHTML='<table><thead><tr><th>Budget</th><th>Union@128</th><th>Precision@128</th><th>Recall@128</th><th>F1@128</th><th>Count accuracy</th></tr></thead><tbody>'+data.benchmark.map(r=>
-  '<tr><td><strong>'+r.b+'%</strong><small>'+fmt(r.v)+' voxels</small></td>'+r.values.map((v,k)=>'<td>'+(k===3?'<strong>'+percent(v)+'</strong>':percent(v))+($('ci').checked?'<small>'+r.ci[k].map(percent).join(' – ')+'</small>':'')+'</td>').join('')+'</tr>').join('')+'</tbody></table>'
+  const attr=k=>k===$('metric').selectedIndex?'':' class="secondary"';
+  $('bench').innerHTML='<table><thead><tr><th>Budget</th>'+metrics.map((name,k)=>'<th'+attr(k)+'>'+name+'</th>').join('')+'</tr></thead><tbody>'+data.benchmark.map(r=>
+  '<tr><td><strong>'+r.b+'%</strong><small>'+fmt(r.v)+' voxels</small></td>'+r.values.map((v,k)=>'<td'+attr(k)+'>'+(k===3?'<strong>'+percent(v)+'</strong>':percent(v))+($('ci').checked?'<small>'+r.ci[k].map(percent).join(' – ')+'</small>':'')+'</td>').join('')+'</tr>').join('')+'</tbody></table>'
  }
- $('ci').onchange=table;table();
+ $('ci').onchange=$('metric').onchange=table;table();
  $('help').textContent='Union@128 measures the fraction of the pooled location probability within 128 voxels of any true source. Overlapping neighborhoods count once. Precision, recall and F1 use one-to-one matching of predicted peaks to true sources within that radius.';
  $('note').textContent='Each row averages the same held-out scenes, including scenes with no prediction. The main evaluation retained the reconstruction check. '+(data.current.length?'The 3D search replay removes that check. ':'')+'The archived Seed PPO examples use a different protocol.'
 }
 function openView(id){
  view=id;caseIndex=id==='current'?2:id==='archive'?1:0;pause();rotate(false);
  $('tabs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===view));
- for(const key of ['options','context','layerbar','attention'])$(key).replaceChildren();
+ for(const key of ['options','context','plane','layerbar','attention'])$(key).replaceChildren();
+ $('settings').open=false;$('settings').hidden=id==='sample';$('plane').hidden=id!=='sample';focusPanel(0);
  $('bench').hidden=id!=='results';$('viewer').hidden=id==='results';$('timeline').hidden=true;
  if(id==='results')results();else if(id==='sample')noise();else movie()
 }
